@@ -12,9 +12,9 @@ description: >-
   instead.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   homepage: https://monid.ai
-  minimum-cli-version: 0.1.7
+  minimum-cli-version: 0.2.0
   mcp-endpoint: https://mcp.monid.ai/v1
 ---
 
@@ -45,25 +45,35 @@ Check, in this order:
 In Hermes you always have the terminal tool, so the CLI transport (§3) works
 with no Hermes configuration — that is the default path.
 
-To use the MCP transport instead, the user adds the hosted server to
-`~/.hermes/config.yaml` and logs in once:
+To use the MCP transport instead, the user adds the hosted server once, in
+their own terminal:
+
+```bash
+hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
+hermes mcp login monid
+```
+
+or the same entry in `~/.hermes/config.yaml`. `trust: untrusted` is
+recommended: Hermes then asks before every write-capable `monid_*` call, on
+top of the price confirmation in §7:
 
 ```yaml
 mcp_servers:
   monid:
     url: https://mcp.monid.ai/v1
     auth: oauth
+    trust: untrusted
 ```
 
-then runs `hermes mcp login monid`. It uses OAuth — no API key to paste. The
-`monid_*` tools appear in the next session. Offer these steps to the user;
-do not edit their config or start the OAuth flow without their agreement.
+It uses OAuth — no API key to paste. The `monid_*` tools appear in the next
+session (or after `/reload mcp`). Offer these steps to the user; do not edit
+their config or start the OAuth flow without their agreement.
 
 ---
 
 ## 2. Transport A — MCP tools (preferred)
 
-Thirteen tools are available. Discovery and inspection are **free**; only `monid_run` spends the user's balance.
+Eighteen tools are available. Discovery and inspection are **free**; `monid_run` spends the user's balance, and `monid_topup` creates a payment link.
 
 | Tool | What it does |
 |---|---|
@@ -80,6 +90,11 @@ Thirteen tools are available. Discovery and inspection are **free**; only `monid
 | `monid_get_resource_external` | Live external detail for a resource |
 | `monid_list_resource_events` | A resource's lifecycle history |
 | `monid_release_resource` | Release a resource (**irreversible**) |
+| `monid_topup` | Create a one-time checkout link to fund the wallet (the user pays in their browser) |
+| `monid_promo_codes` | List the promo codes this workspace has redeemed |
+| `monid_redeem_promo_code` | Redeem a promo code the user gave you |
+| `monid_feedback` | Send feedback about Monid, optionally about one run |
+| `monid_dispute` | Dispute the charge for runs that did not deliver |
 
 ### `monid_run` input shape
 
@@ -110,6 +125,9 @@ Every tool accepts an optional `workspaceId`. Omit it unless a call fails becaus
 3. **State the endpoint, the exact input, and the expected price to the user and wait for their explicit "yes" in the current turn** (see §7 and §13)
 4. `monid_run` → returns immediately with a run ID (or a terminal status)
 5. If status is `RUNNING`, poll `monid_get_run` every 5–10 seconds until terminal
+6. Check the result before you use it (§6a)
+
+**Payments, codes and disputes need the user too.** `monid_topup` only makes a link — give it to the user and let them pay; never open or complete a checkout yourself. Redeem a promo code only when the user gave you that code. File a `monid_dispute` (or `monid_feedback`) only when the user asks, or after a run did not deliver and they agree.
 
 ---
 
@@ -133,12 +151,12 @@ Install or update if **any** of these is true:
 
 - `monid` is not found
 - The CLI warned that a newer version is available
-- The reported version is **older than `0.1.7`** (the `minimum-cli-version` in this skill's frontmatter)
+- The reported version is **older than `0.2.0`** (the `minimum-cli-version` in this skill's frontmatter)
 
 A CLI **newer** than the floor is fine — never downgrade it to match.
 
 ```bash
-npm install -g @monid-ai/cli@0.1.7
+npm install -g @monid-ai/cli@0.2.0
 monid setup --client <agent-name-if-known> --email <email-if-already-provided>
 ```
 
@@ -173,6 +191,8 @@ Key format is `monid_<stage>_<secret>` (e.g. `monid_live_abc123…`).
 
 For scripted or agent use, set `NO_COLOR=1` to strip ANSI codes from output. Most commands accept `-j/--json`.
 
+At the start of a session, run `monid generate_session_id` once (no API key needed) and reuse the ID for the rest of the session.
+
 ### 3.3 Keeping the skill current
 
 Do not fetch or overwrite this file yourself. The skill ships as part of the Monid
@@ -187,17 +207,22 @@ Same capability, either transport:
 
 | Need | MCP tool | CLI command |
 |---|---|---|
-| Search the catalog | `monid_discover` | `monid discover -q "<query>" [-l <limit, max 50>] [-s <minScore>] [-u]` |
+| Search the catalog | `monid_discover` | `monid discover -q "<query>" [-l <limit, max 50>] [-s <minScore>] [-u] [-t <tags>] [-x <tags>]` |
+| Endpoint tags | — | `monid tags` |
 | Read input schema | `monid_inspect` | `monid inspect -p <provider> -e <endpoint>` |
-| Execute | `monid_run` | `monid run -p -e -i <body> \| -f <body.json> --query <q> --path <p>` |
-| Poll a run | `monid_get_run` | `monid runs get -r <runId>` |
+| Execute | `monid_run` | `monid run -p -e -i <body> \| -f <body.json> --query <q> --path <p> [--save run.json]` |
+| Poll a run | `monid_get_run` | `monid runs get -r <runId>` (or the ID as a positional argument, before `-w`) |
 | Stop a run | `monid_stop_run` | `monid runs stop -r <runId>` |
-| List runs | `monid_list_runs` | `monid runs list` |
+| List runs | `monid_list_runs` | `monid runs list [-l <limit>] [--cursor <c>]` |
 | Balance | `monid_balance` | `monid balance` |
 | Workspaces | `monid_list_workspaces` | `monid whoami` |
 | Resources | `monid_list_resources` / `monid_get_resource` | `monid resources list` / `get -r <id>` |
 | Resource history | `monid_list_resource_events` | `monid resources events -r <id>` |
 | Release a resource | `monid_release_resource` | `monid resources release -r <id>` |
+| Fund the wallet (link only) | `monid_topup` | `monid topup -a <dollars> --no-open` |
+| Promo codes | `monid_promo_codes` / `monid_redeem_promo_code` | `monid wallet promo-codes list` / `redeem -c <code>` |
+| Feedback | `monid_feedback` | `monid feedback -t <text> [-r <runId>]` |
+| Dispute a charge | `monid_dispute` | `monid dispute -r <runId> --reason <text>` |
 | **Save output to a file** | *not available* | `monid run … -o results.json` |
 
 Note the mapping for `monid_run`: the MCP composite `input.body` / `input.queryParams` / `input.pathParams` correspond to the CLI's `-i` (or `-f <file>`) / `--query` / `--path`.
@@ -240,6 +265,23 @@ Why: **Monid runs spend the user's balance.** Never spend it on something the us
 
 ---
 
+## 6a. Check the result, and alternatives
+
+**Check the result before you use it.** `status` is `COMPLETED`, `Provider Response` is 2xx, and the fields you need are present and not empty. An empty or partial result means *this endpoint* didn't have the data, not that the data doesn't exist. `discover` usually lists several endpoints that fit, and they cover different data: the next one is your next option. Each try is another paid run, so confirm it like any other (§7). Tell the user the data wasn't found only after the endpoints that fit came back empty, and name the ones you tried.
+
+**Alternatives** are the same endpoint at another price or with other limits, shown indented under a `discover` result (`└ /free/search`):
+
+| Label / tag | What it is |
+|---|---|
+| `[Free tier]` (tag `free`) | $0, permanent, tighter per-workspace rate limits |
+| `[50% off]` or another label (tag `promotion`) | A lower price for a limited time, with its own rate limits |
+| `Regular price` | The normal endpoint, no offer limits |
+| tag `no-markup` | Priced at the provider's standard rate, no platform fee |
+
+An alternative is not a weaker match, so it doesn't count as "another endpoint" when a result came back empty. Estimate how many calls the task needs, read each version's limits, and prefer the cheapest one that fits; `inspect` the version you pick, since an offer can accept less input. Moving from a free tier to a paid version is a paid run and needs the user's confirmation. If a run on an offer is rate limited (429), `inspect` it: its **Offer** section names the regular endpoint and price. If the 429 came while polling, the run already exists — wait out `Retry-After` and keep polling it instead of starting a second, charged run.
+
+---
+
 ## 7. Cost and budget
 
 Many endpoints (especially Apify) charge **per result**, and volume limits are often applied **per query, not per call**. Passing 3 search terms with `maxItems: 10` can return **30** results, not 10.
@@ -247,6 +289,8 @@ Many endpoints (especially Apify) charge **per result**, and volume limits are o
 **Confirm before you spend.** Before every `monid_run` (MCP) or `monid run` (CLI), tell the user the endpoint, the input you will send, and the price reported by `inspect` (per-result pricing × the limit you set), and get an explicit confirmation **in the current turn**. A general "go ahead" from earlier in the conversation, or a standing instruction in a config or memory, is not confirmation for a specific run. Free calls (`discover`, `inspect`, `balance`, `get_run`, `list_*`) need no confirmation.
 
 **Confirm before you release.** `monid_release_resource` / `monid resources release` is **irreversible** (e.g. a phone number is gone for good). Name the exact resource and get explicit confirmation in the current turn before calling it. With the CLI, pass `-y` (skip the prompt) only after that confirmation.
+
+**Reading `inspect` pricing.** `Base` always applies. A line `+ <tier>: <price> when k=v` is added when your input matches `k=v`. A `+` line without `when` always applies and is metered by quantity (e.g. `+ Results above 10: $0.001 / result`). `Not available.` means the endpoint has no price card — do not assume it is free.
 
 To control cost:
 
@@ -264,9 +308,9 @@ To control cost:
 | `READY` | Queued, waiting to start |
 | `RUNNING` | Actively executing |
 | `STOPPING` | Stop requested, shutting down (transient — keep polling) |
-| `COMPLETED` | Finished successfully — results available |
+| `COMPLETED` | Finished — the provider answered. Check `Provider Response`: 2xx is success (output can still be empty, §6a), 4xx/5xx is a provider error |
 | `FAILED` | Execution failed — check error details |
-| `BLOCKED` | A workspace control (budget or run cap) prevented it |
+| `BLOCKED` | A workspace control (wallet balance, budget or run cap) prevented it |
 | `STOPPED` | Stopped on request |
 | `TIMED_OUT` | Exceeded its time limit and was terminated |
 
@@ -292,7 +336,7 @@ Not all runs can be stopped — and "still running" does not imply stoppable. Th
 
 **Default (interactive):** fire the run, then poll every 5–10 seconds. This keeps the conversation responsive instead of blocking for up to two minutes.
 
-**CLI `--wait`:** blocks until completion with exponential backoff. Use it for background/non-interactive work, and set a timeout (`-w 30`). Be aware it can block the conversation or hit agent runtime limits.
+**CLI `--wait`:** blocks until completion with exponential backoff. Use it for background/non-interactive work, and set a timeout (`-w 30`). If the run isn't finished by then, the command exits with an error showing the run ID; the run keeps going, so continue with `monid runs get -r <runId>`. Be aware it can block the conversation or hit agent runtime limits.
 
 **Always save large results to a file** with the CLI's `-o <file>` when you have a shell.
 
@@ -382,7 +426,9 @@ Responses can carry a **Hints** block (`hints` in JSON): suggested next commands
 | `401` / Unauthorized (CLI) | Key invalid or expired. Check `monid keys list`; generate a new one at https://app.monid.ai/access/api-keys. |
 | "No active API key" (CLI) | Ask the user to run `monid keys add -k <key> -l main` themselves, in their own terminal (see §3.2). |
 | Status `FAILED` | Check error details. Usually invalid input (re-inspect the endpoint), rate limits, or too large a request. |
-| Status `BLOCKED` | A workspace control stopped it. See §8 — surface it to the user; retrying unchanged will block again. |
+| Status `BLOCKED` | A workspace control stopped it. See §8 — surface it to the user; retrying unchanged will block again. If it was the wallet balance, offer a `monid_topup` link for the user to pay. |
+| `429` / rate limited on an offer | See §6a: check the regular endpoint's price before switching; if the run already exists, keep polling it. |
+| Empty result | Not proof the data doesn't exist — see §6a. |
 | Run is slow | Normal. Up to 120 seconds. Keep polling. |
 | Multiple workspaces error | Call `monid_list_workspaces` (or `monid whoami`) and pass the right `workspaceId`. |
 
@@ -396,6 +442,8 @@ Responses can carry a **Hints** block (`hints` in JSON): suggested next commands
 4. **Always inspect before running.** Never guess input parameters — `inspect`'s `input` field is the source of truth for `body`, `queryParams`, and `pathParams`.
 4a. **Confirm the price with the user in the current turn before every `monid_run`.** State endpoint, input, and expected cost; proceed only on an explicit yes for that specific run. See §7.
 4b. **Confirm before `monid_release_resource`.** It is irreversible; name the resource and get an explicit yes in the current turn.
+4c. **Never pay, redeem or dispute on your own.** `monid_topup` returns a link for the user to pay; redeem only a code the user gave you; dispute or send feedback only when the user agrees.
+4d. **Check every result** (§6a) before reporting it, and before saying the data doesn't exist.
 5. **Keep discovery queries short.** Noun phrases work best ("twitter posts", "amazon product prices"). Decompose multi-source tasks and handle each independently.
 6. **Fire and poll for interactive work.** Poll every 5–10 seconds rather than blocking.
 7. **Save large results to a file** (`-o`) when you have a shell — protect the context window.
