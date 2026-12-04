@@ -58,27 +58,22 @@ The skill drives one of two transports for the same capabilities:
 | Transport | Setup | Notes |
 |---|---|---|
 | **CLI** (default) | None in Hermes — with your agreement the agent installs `@monid-ai/cli` (exact version) via its terminal; you create an API key at https://app.monid.ai/access/api-keys and add it in your own terminal with `monid keys add` | Can write large results to files (`-o`), protecting the context window |
-| **MCP** (optional) | `hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth`, then `hermes mcp login monid` (OAuth — no API key) | Structured `monid_*` tools in the schema |
+| **MCP** (optional) | `hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth`, `hermes config set mcp_servers.monid.trust untrusted`, then `hermes mcp login monid` (OAuth — no API key) | Structured `monid_*` tools in the schema |
 
 MCP setup, in your own terminal:
 
 ```bash
 hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
+hermes config set mcp_servers.monid.trust untrusted
 hermes mcp login monid      # opens Monid in the browser: pick a workspace, Allow
 hermes mcp test monid       # connected, 18 tools
 ```
 
-Or the same entry in `~/.hermes/config.yaml`. We recommend `trust: untrusted`:
-Hermes then asks you before every write-capable `monid_*` call (runs,
-top-up links, releases), in addition to the skill's own price confirmation.
-
-```yaml
-mcp_servers:
-  monid:
-    url: https://mcp.monid.ai/v1
-    auth: oauth
-    trust: untrusted
-```
+We recommend the `trust: untrusted` line: Hermes then asks you before every
+write-capable `monid_*` call (runs, top-up links, releases), in addition to the
+skill's own price confirmation. Paid calls then fail closed in cron and other
+unattended runs; leave it out (or answer "Always" once) for scheduled jobs you
+have budgeted.
 
 `auth: oauth` is required — the hosted server authenticates with OAuth 2.1
 (PKCE), and Hermes handles discovery, token exchange, and refresh. Under cron

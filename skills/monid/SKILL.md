@@ -50,20 +50,13 @@ their own terminal:
 
 ```bash
 hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
+hermes config set mcp_servers.monid.trust untrusted
 hermes mcp login monid
 ```
 
-or the same entry in `~/.hermes/config.yaml`. `trust: untrusted` is
-recommended: Hermes then asks before every write-capable `monid_*` call, on
-top of the price confirmation in §7:
-
-```yaml
-mcp_servers:
-  monid:
-    url: https://mcp.monid.ai/v1
-    auth: oauth
-    trust: untrusted
-```
+The `trust` line is recommended: Hermes then asks before every write-capable
+`monid_*` call, on top of the price confirmation in §7. It also means paid
+calls fail closed in cron and other unattended runs, where nobody can approve.
 
 It uses OAuth — no API key to paste. The `monid_*` tools appear in the next
 session (or after `/reload mcp`). Offer these steps to the user; do not edit
