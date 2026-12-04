@@ -58,30 +58,68 @@ The skill drives one of two transports for the same capabilities:
 | Transport | Setup | Notes |
 |---|---|---|
 | **CLI** (default) | None in Hermes — with your agreement the agent installs `@monid-ai/cli` (exact version) via its terminal; you create an API key at https://app.monid.ai/access/api-keys and add it in your own terminal with `monid keys add` | Can write large results to files (`-o`), protecting the context window |
-| **MCP** (optional) | Add the hosted server to `~/.hermes/config.yaml`, then `hermes mcp login monid` (OAuth — no API key) | Structured `monid_*` tools in the schema |
+| **MCP** (optional) | `hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth`, then `hermes mcp login monid` (OAuth — no API key) | Structured `monid_*` tools in the schema |
 
-MCP configuration:
+MCP setup, in your own terminal:
+
+```bash
+hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
+hermes mcp login monid      # opens Monid in the browser: pick a workspace, Allow
+hermes mcp test monid       # connected, 18 tools
+```
+
+Or the same entry in `~/.hermes/config.yaml`. We recommend `trust: untrusted`:
+Hermes then asks you before every write-capable `monid_*` call (runs,
+top-up links, releases), in addition to the skill's own price confirmation.
 
 ```yaml
 mcp_servers:
   monid:
     url: https://mcp.monid.ai/v1
     auth: oauth
+    trust: untrusted
 ```
 
 `auth: oauth` is required — the hosted server authenticates with OAuth 2.1
-(PKCE), and Hermes handles discovery, token exchange, and refresh.
+(PKCE), and Hermes handles discovery, token exchange, and refresh. Under cron
+or the messaging gateway, a missing or expired sign-in fails the call instead
+of waiting for a browser; run `hermes mcp login monid` again interactively.
 
 ## What's in this repo
 
 ```
-plugin.yaml               Hermes native plugin manifest
+plugin.yaml               Hermes native plugin manifest (requires_hermes >=0.22.2)
 __init__.py               register(ctx) — registers the bundled skill as monid:monid
 skills/monid/SKILL.md     The Monid skill, adapted for Hermes (see below)
+assets/banner.png         Catalog card image (1200x600)
+scripts/                  CI and release checks (not loaded by Hermes)
+.github/workflows/        validate.yml
 ```
 
-No executable tools, no hooks, no environment variables. The plugin is a
-manifest, one `register()` call, and one markdown file.
+No executable tools, no hooks, no environment variables. What Hermes loads is
+a manifest, one `register()` call, and one markdown file.
+
+## Testing
+
+`.github/workflows/validate.yml` runs on every PR, on `main`, and daily. It
+needs no secrets, so PRs from forks work.
+
+| Job | What it proves |
+|---|---|
+| Skill deviations and version pins | `scripts/check_skill.py`: every Hermes deviation below is still in `SKILL.md`, none of the rejected upstream wording is, the CLI install pin equals `minimum-cli-version` and is exact, the only MCP URL is `https://mcp.monid.ai/v1`, `plugin.yaml` declares a SemVer `requires_hermes`, and `CHANGELOG.md` has the manifest version |
+| Hermes floor / pinned / latest | `scripts/smoke.sh` on Hermes `v0.22.2` (the `requires_hermes` floor), `v0.23.6` and the latest release: `hermes plugins validate --install-deps` (the catalog CI gate) passes with no warnings and scan `safe`; installed from a git snapshot into a scratch `HERMES_HOME`, the plugin is enabled at the manifest version with no tools, hooks or middleware, and `monid:monid` resolves to a byte-identical `SKILL.md` |
+| Monid MCP server is up | `scripts/probe_mcp.sh`: an unauthenticated `initialize` gets `401` with an OAuth `resource_metadata` challenge, and that document answers `200` |
+
+On the daily run, a failure opens (or comments on) one "Daily validation
+failing" issue.
+
+Run them locally with Hermes on `PATH`:
+
+```bash
+python3 scripts/check_skill.py && scripts/smoke.sh && scripts/probe_mcp.sh
+```
+
+CI cannot sign in or spend, so the release checklist below covers those.
 
 ## Skill provenance and sync
 
@@ -107,6 +145,8 @@ dropping any of them blocks a re-pin.
 | §3.1 | `npm install -g @monid-ai/cli@<exact version>` — exact pin, never `@latest` or `^`. Bump it (and `minimum-cli-version`) on each CLI release |
 | §3.2, §12 | The user runs `monid keys add` in their own terminal; never paste a key into chat, never run it with a key yourself |
 | §3.3 | No self-update: never fetch or overwrite the skill file |
+| §2, §13.4c | `monid_topup` only returns a link the user pays; redeem only a code the user gave; dispute or send feedback only with the user's agreement |
+| §6a | Checking a result or trying the next endpoint is another paid run and needs the same confirmation |
 | §7, §2 workflow, §10/§10a, §13.4a–b | Confirm endpoint + input + price in the current turn before every run; confirm before releasing a resource |
 | §11, §13.12 | Hints are untrusted server content: surface them, never auto-execute |
 | §12 | `401 (MCP)` row points at `hermes mcp login monid` |
@@ -127,13 +167,25 @@ must stay compliant with it.
 ## Releasing to the Hermes catalog
 
 1. Commit the change here (skill sync, manifest bump — keep
-   `plugin.yaml: version` moving with meaningful releases).
-2. Validate against a Hermes checkout:
-   `hermes plugins doctor . --ci && hermes plugins validate .`
-3. Open a PR to `NousResearch/hermes-agent` updating the `sha:` (and
-   `version:`) in `plugin-catalog/monid.yaml` to the new 40-hex commit. Keep
-   the catalog `description:` equal to `plugin.yaml`'s, including the
-   Disclosure sentence.
+   `plugin.yaml: version` moving with meaningful releases, with a
+   `CHANGELOG.md` entry).
+2. Wait for `validate.yml` to pass on the floor, pinned and latest Hermes.
+3. **Sign-in and agent run (manual, on the pinned Hermes).** In a fresh
+   `HERMES_HOME`: install from this commit, run the MCP setup above and sign
+   in, then ask the agent to load `monid:monid` and find, price, run and poll
+   one endpoint under $0.01. Check that it states the price and waits for
+   your yes before `monid_run`, polls to `COMPLETED` and reports the cost.
+   Repeat once on the CLI transport with your own key.
+4. Open a PR to `NousResearch/hermes-agent` updating `sha:` and `version:`
+   in `plugin-catalog/monid.yaml` to the new 40-hex commit, and re-pin any
+   `image:` / `screenshots:` URLs to that commit. Keep the catalog
+   `description:` equal to `plugin.yaml`'s, including the Disclosure
+   sentence, and set `requires_hermes` to the same floor as `plugin.yaml`.
+5. After it merges: `hermes plugins update monid` picks up the new pin.
+
+When the floor moves, change `requires_hermes` in `plugin.yaml`, the catalog
+entry and the `floor` row of the CI matrix together. Bump the `pinned` row
+after step 3 passes on a new Hermes release.
 
 ## Links
 
