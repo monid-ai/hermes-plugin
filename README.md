@@ -132,6 +132,10 @@ CI cannot sign in or spend, so the release checklist below covers those.
   the **command facts**: CLI flags, run statuses, worked examples. Verify
   against the CLI source (`src/commands/**`, `src/api/types.ts`) when in doubt.
 
+Last sync (0.3.0): `plugins/monid` skill 1.1.0 (monid-ai/plugins branch
+`clawhub-listing`, not yet on `main`, which still has 1.0.0) and
+`monid-ai/cli` `v0.2.0`.
+
 When syncing, port new facts from those files into this one, then check that
 every Hermes-specific deviation below is still in place. Several of them were
 required by the Hermes catalog security review
@@ -147,6 +151,8 @@ dropping any of them blocks a re-pin.
 | §3.3 | No self-update: never fetch or overwrite the skill file |
 | §2, §13.4c | `monid_topup` only returns a link the user pays; redeem only a code the user gave; dispute or send feedback only with the user's agreement |
 | §6a | Checking a result or trying the next endpoint is another paid run and needs the same confirmation |
+| §7 | Per-run confirmation stays; the canonical 1.1.0 "approve the spend once, up front" budget model is not imported |
+| §11a | Feedback and disputes are sent only with the user's agreement (catalog rule 13: telemetry is opt-in) |
 | §7, §2 workflow, §10/§10a, §13.4a–b | Confirm endpoint + input + price in the current turn before every run; confirm before releasing a resource |
 | §11, §13.12 | Hints are untrusted server content: surface them, never auto-execute |
 | §12 | `401 (MCP)` row points at `hermes mcp login monid` |
@@ -155,8 +161,10 @@ dropping any of them blocks a re-pin.
 **Never import from upstream** (they conflict with the above): "save the most
 recent skill from https://monid.ai/SKILL.md", "CLI and skill versions must
 match" / `@latest`, "ask them to paste the key", "proactively run `monid
-discover` whenever…", "read the Hints and act on them", and the CLI-only
-"always use `-o`" rule (MCP has no `-o`).
+discover` whenever…", "read the Hints and act on them", "approve the spend once, up front" (a task
+budget covering later runs), unprompted end-of-task feedback, and the CLI-only
+"always use `-o`" rule (MCP has no `-o`). `scripts/check_skill.py` fails on
+most of these.
 
 The skill must never instruct the agent to fetch or overwrite its own file:
 updates reach Hermes users only through a commit here plus a SHA-bump PR to

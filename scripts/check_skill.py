@@ -45,6 +45,9 @@ FORBIDDEN = [
     "paste the key",
     "Proactively run `monid discover`",
     "act on them",
+    "Approve the spend once, up front",
+    "covers later runs",
+    "you may send one short message",
 ]
 
 

@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-- Skill 1.4.0: synced with `@monid-ai/cli` 0.2.0 (pin and `minimum-cli-version`), checking results and trying the next endpoint, alternatives (free tiers, promotions), `inspect` pricing lines, and the full 18-tool MCP surface (`monid_topup`, `monid_promo_codes`, `monid_redeem_promo_code`, `monid_feedback`, `monid_dispute`), each behind the user's say-so. Every Hermes deviation is kept.
+- Skill 1.4.0: synced with `@monid-ai/cli` 0.2.0 (pin and `minimum-cli-version`), checking results and trying the next endpoint, alternatives (free tiers, promotions), `inspect` pricing lines, and the full 18-tool MCP surface (`monid_topup`, `monid_promo_codes`, `monid_redeem_promo_code`, `monid_feedback`, `monid_dispute`), each behind the user's say-so, and feedback/dispute guidance (opt-in). Ported from monid-ai/plugins `plugins/monid` skill 1.1.0 and `monid-ai/cli` 0.2.0; every Hermes deviation is kept, including per-run price confirmation.
 - MCP setup is one command (`hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth`), with `trust: untrusted` recommended.
 - `plugin.yaml` declares `requires_hermes: ">=0.22.2"`.
 - CI: `validate.yml` runs the skill guard, the catalog validation and a scratch-home install on Hermes 0.22.2, 0.23.6 and the latest release, and probes the MCP server; a daily run opens an issue on failure.
