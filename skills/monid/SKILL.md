@@ -262,6 +262,8 @@ Why: **Monid runs spend the user's balance.** Never spend it on something the us
 
 **Check the result before you use it.** `status` is `COMPLETED`, `Provider Response` is 2xx, and the fields you need are present and not empty. An empty or partial result means *this endpoint* didn't have the data, not that the data doesn't exist. `discover` usually lists several endpoints that fit, and they cover different data: the next one is your next option. Each try is another paid run, so confirm it like any other (§7). Tell the user the data wasn't found only after the endpoints that fit came back empty, and name the ones you tried.
 
+**Check it is the entity the user meant.** Lookups by slug, handle or name can return a different company or person with the same name. Before you report a result, compare its name and website or domain with what the user asked for. If they don't match, say so and show what came back instead of presenting it as the answer; a different slug, query or endpoint is another paid run, so confirm it (§7).
+
 **Alternatives** are the same endpoint at another price or with other limits, shown indented under a `discover` result (`└ /free/search`):
 
 | Label / tag | What it is |
@@ -447,6 +449,7 @@ Both are free and go to the Monid team. Neither is sent without the user.
 4b. **Confirm before `monid_release_resource`.** It is irreversible; name the resource and get an explicit yes in the current turn.
 4c. **Never pay, redeem or dispute on your own.** `monid_topup` returns a link for the user to pay; redeem only a code the user gave you; dispute or send feedback only when the user agrees.
 4d. **Check every result** (§6a) before reporting it, and before saying the data doesn't exist.
+4e. **Match the entity before reporting.** Confirm the returned name and website or domain match the user's intent (§6a); if they don't, say so instead of reporting it as the answer.
 5. **Keep discovery queries short.** Noun phrases work best ("twitter posts", "amazon product prices"). Decompose multi-source tasks and handle each independently.
 6. **Fire and poll for interactive work.** Poll every 5–10 seconds rather than blocking.
 7. **Save large results to a file** (`-o`) when you have a shell — protect the context window.

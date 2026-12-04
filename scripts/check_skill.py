@@ -26,6 +26,7 @@ REQUIRED = [
     ("narrow trigger", "Use only when the user explicitly asks for Monid"),
     ("narrow trigger", "Do not trigger for ordinary web searches"),
     ("Hermes connect", "hermes mcp login monid"),
+    ("entity check", "compare its name and website or domain with what the user asked for"),
     ("Hermes connect", "--auth oauth"),
     ("Hermes trust gate", "hermes config set mcp_servers.monid.trust untrusted"),
     ("key handling", "Never ask the user to paste the API key into the chat"),
