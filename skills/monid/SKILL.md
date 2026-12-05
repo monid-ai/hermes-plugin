@@ -432,7 +432,7 @@ Both are free and go to the Monid team. Neither is sent without the user.
 | "No active API key" (CLI) | Ask the user to run `monid keys add -k <key> -l main` themselves, in their own terminal (see §3.2). |
 | Status `FAILED` | Check error details. Usually invalid input (re-inspect the endpoint), rate limits, or too large a request. |
 | Status `BLOCKED` | A workspace control stopped it. See §8 — surface it to the user; retrying unchanged will block again. If it was the wallet balance, offer a `monid_topup` link for the user to pay. |
-| `429` / rate limited on an offer | See §6a: check the regular endpoint's price before switching; if the run already exists, keep polling it. |
+| `429` / rate limited on an offer | If `monid_run` returned the 429, see §6a: check the regular endpoint's price before switching. If polling (`monid_get_run`) returned it, the run already exists: wait out `Retry-After` and keep polling it. A run that reached `COMPLETED` with Provider Response 429 is finished; treat it as a provider error (§8). |
 | Empty result | Not proof the data doesn't exist — see §6a. |
 | Run is slow | Normal. Up to 120 seconds. Keep polling. |
 | Multiple workspaces error | Call `monid_list_workspaces` (or `monid whoami`) and pass the right `workspaceId`. |

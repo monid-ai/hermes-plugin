@@ -94,7 +94,9 @@ def main() -> int:
         fail(errors, 'plugin.yaml must declare a SemVer floor, e.g. requires_hermes: ">=0.22.2"')
     version = re.search(r"^version:\s*(\S+)\s*$", manifest, re.M)
     changelog = ROOT / "CHANGELOG.md"
-    if version and changelog.exists() and f"## {version.group(1)}" not in changelog.read_text(encoding="utf-8"):
+    if not changelog.exists():
+        fail(errors, "CHANGELOG.md is missing")
+    elif version and f"## {version.group(1)}" not in changelog.read_text(encoding="utf-8"):
         fail(errors, f"CHANGELOG.md has no '## {version.group(1)}' section for plugin.yaml's version")
 
     if "Load only when the user explicitly asks to use Monid" not in INIT.read_text(encoding="utf-8"):

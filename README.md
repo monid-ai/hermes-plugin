@@ -72,8 +72,10 @@ hermes mcp test monid       # connected, 18 tools
 We recommend the `trust: untrusted` line: Hermes then asks you before every
 write-capable `monid_*` call (runs, top-up links, releases), in addition to the
 skill's own price confirmation. Paid calls then fail closed in cron and other
-unattended runs; leave it out (or answer "Always" once) for scheduled jobs you
-have budgeted.
+unattended runs. For scheduled jobs you have budgeted, leave it out. On Hermes
+0.23.0 and later you can instead answer "Always" in an interactive session for
+each write tool the job uses; Hermes remembers it per tool (`mcp:monid/monid_run`).
+Hermes 0.22.x offers only a one-time approval, so this doesn't carry over to cron.
 
 `auth: oauth` is required — the hosted server authenticates with OAuth 2.1
 (PKCE), and Hermes handles discovery, token exchange, and refresh. Under cron
