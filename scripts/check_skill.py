@@ -69,14 +69,47 @@ def fail(errors: list[str], message: str) -> None:
     errors.append(message)
 
 
+_BLOCK_SCALARS = {">", ">-", ">+", "|", "|-", "|+"}
+
+
+def description_text(skill: str) -> str:
+    """The frontmatter `description` value only, whitespace collapsed.
+
+    Hermes triggers on that field. A phrase sitting in another field, such as
+    `metadata`, does not count.
+    """
+    front = re.match(r"---\n(.*?)\n---\n", skill, re.S)
+    if not front:
+        return ""
+    lines = front.group(1).splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(r"^description:\s*(.*)$", line)
+        if not match:
+            continue
+        raw = match.group(1).strip()
+        if raw in _BLOCK_SCALARS:
+            chunks: list[str] = []
+            for nxt in lines[index + 1 :]:
+                if nxt.strip() == "":
+                    chunks.append(" ")
+                    continue
+                if not nxt.startswith((" ", "\t")):
+                    break
+                chunks.append(nxt.strip())
+            return re.sub(r"\s+", " ", " ".join(chunks)).strip()
+        if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
+            raw = raw[1:-1]
+        return re.sub(r"\s+", " ", raw).strip()
+    return ""
+
+
 def main() -> int:
     errors: list[str] = []
     skill = SKILL.read_text(encoding="utf-8")
     manifest = MANIFEST.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8")
 
-    front = re.match(r"---\n(.*?)\n---\n", skill, re.S)
-    description = re.sub(r"\s+", " ", front.group(1)) if front else ""
+    description = description_text(skill)
     for phrase in ("Use only when the user explicitly asks for Monid", "Do not trigger for ordinary web searches"):
         if phrase not in description:
             fail(errors, f"SKILL.md frontmatter description lost the narrow trigger: {phrase!r}")
