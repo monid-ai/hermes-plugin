@@ -104,7 +104,7 @@ needs no secrets, so PRs from forks work.
 | Job | What it proves |
 |---|---|
 | Skill deviations and version pins | `scripts/check_skill.py`: every Hermes deviation below is still in `SKILL.md`, none of the rejected upstream wording is, the CLI install pin equals `minimum-cli-version` and is exact, the only MCP URL is `https://mcp.monid.ai/v1`, `plugin.yaml` declares a SemVer `requires_hermes`, and `CHANGELOG.md` has the manifest version |
-| Hermes floor / pinned / latest | `scripts/smoke.sh` on Hermes `v0.22.2` (the `requires_hermes` floor), `v0.23.6` and the latest release: `hermes plugins validate --install-deps` (the catalog CI gate) passes with no warnings and scan `safe`; installed from a git snapshot into a scratch `HERMES_HOME`, the plugin is enabled at the manifest version with no tools, hooks or middleware, and `monid:monid` resolves to a byte-identical `SKILL.md` |
+| Hermes floor / pinned / latest | `scripts/smoke.sh` on Hermes `v0.22.2` (the `requires_hermes` floor), `v0.23.6` and the latest release: `hermes plugins doctor --ci` and `hermes plugins validate --install-deps` (the catalog CI gate, no warnings, scan `safe`); installed from a git snapshot into a scratch `HERMES_HOME`, the plugin is enabled at the manifest version with no tools, hooks or middleware, and `monid:monid` resolves to a byte-identical `SKILL.md` |
 | Monid MCP server is up | `scripts/probe_mcp.sh`: an unauthenticated `initialize` gets `401` with an OAuth `resource_metadata` challenge, and that document answers `200` |
 
 On the daily run, a failure opens (or comments on) one "Daily validation
@@ -175,6 +175,7 @@ must stay compliant with it.
    `plugin.yaml: version` moving with meaningful releases, with a
    `CHANGELOG.md` entry).
 2. Wait for `validate.yml` to pass on the floor, pinned and latest Hermes.
+   On each, CI runs `hermes plugins doctor --ci` and `hermes plugins validate`.
 3. **Sign-in and agent run (manual, on the pinned Hermes).** In a fresh
    `HERMES_HOME`: install from this commit, run the MCP setup above and sign
    in, then ask the agent to load `monid:monid` and find, price, run and poll

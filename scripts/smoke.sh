@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tier-1 smoke test: validate the plugin and install it into a scratch Hermes home.
+# Tier-1 smoke test: doctor and validate the plugin, then install it into a scratch Hermes home.
 # No credentials and no network calls to Monid. Needs `hermes` on PATH.
 # Usage: scripts/smoke.sh [plugin-dir]   (default: repository root)
 set -euo pipefail
@@ -11,6 +11,9 @@ export HERMES_HOME="$WORK/home" NO_COLOR=1
 mkdir -p "$HERMES_HOME"
 
 echo "== hermes $(hermes --version 2>/dev/null | head -1)"
+
+echo "== doctor --ci (runtime contracts)"
+hermes plugins doctor "$PLUGIN_DIR" --ci
 
 echo "== validate (the catalog CI gate)"
 hermes plugins validate "$PLUGIN_DIR" --install-deps --json > "$WORK/validate.json"
