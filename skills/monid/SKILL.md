@@ -51,8 +51,10 @@ their own terminal:
 ```bash
 hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
 hermes config set mcp_servers.monid.trust untrusted
-hermes mcp login monid
 ```
+
+The first command opens the browser to sign in. Only if that sign-in did not
+finish, or later to reconnect, the user runs `hermes mcp login monid`.
 
 The `trust` line is recommended: Hermes then asks before every write-capable
 `monid_*` call, on top of the price confirmation in §7. It also means paid
@@ -215,7 +217,7 @@ Same capability, either transport:
 | Fund the wallet (link only) | `monid_topup` | `monid topup -a <dollars> --no-open` |
 | Promo codes | `monid_promo_codes` / `monid_redeem_promo_code` | `monid wallet promo-codes list` / `redeem -c <code>` |
 | Feedback | `monid_feedback` | `monid feedback -t <text> [-r <runId>]` |
-| Dispute a charge | `monid_dispute` | `monid dispute -r <runId> --reason <text>` |
+| Dispute a charge | `monid_dispute` | `monid dispute -r <runId> [-r …] --reason <text> -u "<user's goal>" [-d <query>] [-c <runId>]` |
 | **Save output to a file** | *not available* | `monid run … -o results.json` |
 
 Note the mapping for `monid_run`: the MCP composite `input.body` / `input.queryParams` / `input.pathParams` correspond to the CLI's `-i` (or `-f <file>`) / `--query` / `--path`.

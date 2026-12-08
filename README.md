@@ -58,29 +58,38 @@ The skill drives one of two transports for the same capabilities:
 | Transport | Setup | Notes |
 |---|---|---|
 | **CLI** (default) | None in Hermes — with your agreement the agent installs `@monid-ai/cli` (exact version) via its terminal; you create an API key at https://app.monid.ai/access/api-keys and add it in your own terminal with `monid keys add` | Can write large results to files (`-o`), protecting the context window |
-| **MCP** (optional) | `hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth`, `hermes config set mcp_servers.monid.trust untrusted`, then `hermes mcp login monid` (OAuth — no API key) | Structured `monid_*` tools in the schema |
+| **MCP** (optional) | `hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth` (signs you in; OAuth — no API key), then `hermes config set mcp_servers.monid.trust untrusted` | Structured `monid_*` tools in the schema |
 
 MCP setup, in your own terminal:
 
 ```bash
-hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
+hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth      # opens Monid in the browser: pick a workspace, Allow
 hermes config set mcp_servers.monid.trust untrusted
-hermes mcp login monid      # opens Monid in the browser: pick a workspace, Allow
 hermes mcp test monid       # connected, 18 tools
 ```
 
-We recommend the `trust: untrusted` line: Hermes then asks you before every
-write-capable `monid_*` call (runs, top-up links, releases), in addition to the
-skill's own price confirmation. Paid calls then fail closed in cron and other
-unattended runs. For scheduled jobs you have budgeted, leave it out. On Hermes
-0.23.0 and later you can instead answer "Always" in an interactive session for
-each write tool the job uses; Hermes remembers it per tool (`mcp:monid/monid_run`).
-Hermes 0.22.x offers only a one-time approval, so this doesn't carry over to cron.
+Keep the `trust: untrusted` line: Hermes then asks you before every
+write-capable `monid_*` call, in addition to the skill's own price confirmation.
+
+In cron and other unattended runs nobody can approve, so:
+
+- **Works unattended (read-only):** `monid_discover`, `monid_inspect`,
+  `monid_get_run`, `monid_list_runs`, `monid_balance`, `monid_promo_codes`,
+  `monid_list_workspaces`, `monid_list_resources`, `monid_get_resource`,
+  `monid_get_resource_external`, `monid_list_resource_events`.
+- **Blocked (write-capable):** `monid_run`, `monid_stop_run`,
+  `monid_release_resource`, `monid_topup`, `monid_redeem_promo_code`,
+  `monid_feedback`, `monid_dispute`.
+
+On Hermes 0.23.0 and later, don't answer "Always" for these write tools: a saved
+approval skips the Hermes prompt, but the skill still needs your yes in the
+current turn.
 
 `auth: oauth` is required — the hosted server authenticates with OAuth 2.1
 (PKCE), and Hermes handles discovery, token exchange, and refresh. Under cron
 or the messaging gateway, a missing or expired sign-in fails the call instead
-of waiting for a browser; run `hermes mcp login monid` again interactively.
+of waiting for a browser. To reconnect (or if sign-in did not finish during
+`mcp add`), run `hermes mcp login monid` interactively.
 
 ## What's in this repo
 
@@ -142,7 +151,7 @@ dropping any of them blocks a re-pin.
 | Where | Hermes deviation (keep on every sync) |
 |---|---|
 | frontmatter `description`, §5, §13.1 | Narrow trigger: load only when the user explicitly asks for Monid; never for ordinary searches/fetches |
-| §1.1 | Hermes connect instructions: CLI works out of the box; MCP via `mcp_servers.monid` + `auth: oauth` + `hermes mcp login monid` |
+| §1.1 | Hermes connect instructions: CLI works out of the box; MCP via `mcp_servers.monid` + `auth: oauth` (`mcp add` signs in; `hermes mcp login monid` reconnects) |
 | §3.1 | `npm install -g @monid-ai/cli@<exact version>` — exact pin, never `@latest` or `^`. Bump it (and `minimum-cli-version`) on each CLI release |
 | §3.2, §12 | The user runs `monid keys add` in their own terminal; never paste a key into chat, never run it with a key yourself |
 | §3.3 | No self-update: never fetch or overwrite the skill file |
