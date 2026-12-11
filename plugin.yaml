@@ -1,5 +1,5 @@
 name: monid
-version: 0.2.0
+version: 0.3.0
 description: >-
   Connect your agent to third-party tools and APIs (web search and scraping,
   people and company data, social media, media generation, email and phone)
@@ -12,6 +12,7 @@ description: >-
 author: Monid
 manifest_version: 2
 api_version: 1
+requires_hermes: ">=0.22.2"
 license: MIT
 homepage: https://monid.ai
 tags: [tools, scraping, search, enrichment, media]
