@@ -81,6 +81,10 @@ In cron and other unattended runs nobody can approve, so:
   `monid_release_resource`, `monid_topup`, `monid_redeem_promo_code`,
   `monid_feedback`, `monid_dispute`.
 
+This block needs Hermes approvals to stay on. On Hermes 0.23.0 and later,
+`approvals.mode: off` and YOLO skip the untrusted-server prompt, so write tools
+can run unattended, including in cron.
+
 On Hermes 0.23.0 and later, don't answer "Always" for these write tools: a saved
 approval skips the Hermes prompt, but the skill still needs your yes in the
 current turn.
@@ -88,8 +92,20 @@ current turn.
 `auth: oauth` is required — the hosted server authenticates with OAuth 2.1
 (PKCE), and Hermes handles discovery, token exchange, and refresh. Under cron
 or the messaging gateway, a missing or expired sign-in fails the call instead
-of waiting for a browser. To reconnect (or if sign-in did not finish during
-`mcp add`), run `hermes mcp login monid` interactively.
+of waiting for a browser. To reconnect, run `hermes mcp login monid`
+interactively.
+
+If sign-in did not finish in time (30 seconds on Hermes 0.22, 5 minutes on
+0.23 and later), `mcp add` reports "Failed to connect" and asks whether to save
+anyway. Hermes then saves the server **disabled**, and `mcp login` does not
+turn it back on. Recover with:
+
+```bash
+hermes mcp login monid                         # waits up to 5 minutes for sign-in
+hermes config set mcp_servers.monid.enabled true
+hermes config set mcp_servers.monid.trust untrusted
+hermes mcp test monid
+```
 
 ## What's in this repo
 

@@ -53,8 +53,11 @@ hermes mcp add monid --url https://mcp.monid.ai/v1 --auth oauth
 hermes config set mcp_servers.monid.trust untrusted
 ```
 
-The first command opens the browser to sign in. Only if that sign-in did not
-finish, or later to reconnect, the user runs `hermes mcp login monid`.
+The first command opens the browser to sign in. Later, to reconnect, the user
+runs `hermes mcp login monid`. If sign-in timed out during `mcp add` (30
+seconds on Hermes 0.22, 5 minutes on 0.23+) and the user saved the failed
+server, Hermes saved it disabled: after `mcp login`, they also run
+`hermes config set mcp_servers.monid.enabled true`.
 
 The `trust` line is recommended: Hermes then asks before every write-capable
 `monid_*` call, on top of the price confirmation in §7. It also means paid
