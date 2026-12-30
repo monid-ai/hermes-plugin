@@ -403,7 +403,7 @@ monid inspect -p apify -e /harvestapi/linkedin-post-search
 
 monid run -p apify -e /apidojo/tweet-scraper -i '{"searchTerms":["AI"],"maxItems":10}'
 # -> Run ID: 01HTWIT...
-monid run -p apify -e /harvestapi/linkedin-post-search -i '{"keywords":"AI","maxResults":10}'
+monid run -p apify -e /harvestapi/linkedin-post-search -i '{"searchQueries":["AI"],"maxPosts":10}'
 # -> Run ID: 01HLINK...
 
 monid runs get -r 01HTWIT... -o twitter_ai.json   # poll each until terminal
